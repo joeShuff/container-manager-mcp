@@ -27,6 +27,8 @@ warnings.filterwarnings("ignore", category=DeprecationWarning, module="authlib.*
 import json
 import logging
 import os
+import re
+import socket
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -1649,6 +1651,43 @@ def register_k8s_resources(mcp: FastMCP) -> None:
         return json.dumps(await run_blocking(manager.cluster_topology))
 
 
+def _prefix_all_tool_names(mcp: FastMCP) -> None:
+    """Prefix every registered MCP tool with this instance's hostname."""
+    enabled = os.environ.get("MCP_PREFIX_TOOLS", "false").strip().lower()
+    if enabled not in {"1", "true", "yes", "on"}:
+        return
+
+    hostname = os.environ.get("MCP_TOOL_PREFIX_HOSTNAME", "").strip()
+    if not hostname:
+        hostname = socket.gethostname()
+    prefix = re.sub(r"[^a-zA-Z0-9_-]+", "_", hostname).strip("_-").lower()
+    if not prefix:
+        raise ValueError(
+            "MCP_PREFIX_TOOLS is enabled but MCP_TOOL_PREFIX_HOSTNAME/"
+            "system hostname contains no valid tool-name characters"
+        )
+
+    tools = registered_tools(mcp)
+    renames = {name: f"{prefix}_{name}" for name in tools}
+    collisions = sorted(
+        new_name for old_name, new_name in renames.items()
+        if new_name in tools and new_name != old_name
+    )
+    if collisions:
+        raise ValueError(
+            "Cannot prefix MCP tool names; the following names already exist: "
+            + ", ".join(collisions)
+        )
+
+    # registered_tools() exposes the live FastMCP tool registry. Rename both
+    # the Tool object and its registry key so listing and invocation agree.
+    for old_name, new_name in renames.items():
+        tool = tools[old_name]
+        tool.name = new_name
+    for old_name, new_name in renames.items():
+        tools[new_name] = tools.pop(old_name)
+
+
 def get_mcp_instance() -> tuple[Any, ...]:
     """Initialize and return the MCP instance."""
     load_config()
@@ -1683,6 +1722,7 @@ def get_mcp_instance() -> tuple[Any, ...]:
     )
 
     register_k8s_resources(mcp)
+    _prefix_all_tool_names(mcp)
     advertise_context_argument(registered_tools(mcp))
     mcp.add_middleware(CallContextMiddleware())
     for middleware in middlewares:
