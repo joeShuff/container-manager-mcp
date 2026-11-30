@@ -867,6 +867,23 @@ Built directly upon the enterprise-ready [`scion-sdk`](https://github.com/Knuckl
 
 ---
 
+## Running multiple instances
+
+When connecting several `container-manager-mcp` servers to the same MCP client,
+enable hostname-based tool names to prevent their tools from colliding:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `MCP_PREFIX_TOOLS` | `false` | Set to `true` to prefix every exposed MCP tool name with the instance hostname. |
+| `MCP_TOOL_PREFIX_HOSTNAME` | System hostname | Optional hostname override used for the prefix. |
+
+For example, with `MCP_PREFIX_TOOLS=true` and
+`MCP_TOOL_PREFIX_HOSTNAME=teddysandbox`, `cm_container_operations` is exposed as
+`teddysandbox_cm_container_operations`. The hostname is normalized to lowercase
+and characters outside letters, numbers, underscores, and hyphens are replaced
+with underscores. This applies to all registered MCP tools, not just the
+container-operation tools. Leave prefixing disabled for the original tool names.
+
 ## Environment Variables
 
 <!-- ENV-VARS-TABLE:START -->
