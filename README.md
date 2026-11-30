@@ -878,8 +878,8 @@ enable hostname-based tool names to prevent their tools from colliding:
 | `MCP_TOOL_PREFIX_HOSTNAME` | System hostname | Optional hostname override used for the prefix. |
 
 For example, with `MCP_PREFIX_TOOLS=true` and
-`MCP_TOOL_PREFIX_HOSTNAME=teddysandbox`, `cm_container_operations` is exposed as
-`teddysandbox_cm_container_operations`. The hostname is normalized to lowercase
+`MCP_TOOL_PREFIX_HOSTNAME=worker-01`, `cm_container_operations` is exposed as
+`worker-01_cm_container_operations`. The hostname is normalized to lowercase
 and characters outside letters, numbers, underscores, and hyphens are replaced
 with underscores. This applies to all registered MCP tools, not just the
 container-operation tools. Leave prefixing disabled for the original tool names.
